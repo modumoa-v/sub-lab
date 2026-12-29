@@ -63,7 +63,7 @@ window.SUBLAB = {
     claude: {
       name: "Claude", cat: "ai",
       plans: [
-        { id: "pro", name: "Pro 약 29,500원", price: 29500, ios: 33000 },
+        { id: "pro", name: "Pro 약 29,500원", price: 29500, ios: 33000, annual: 295460, note: "웹 연 $200(부가세 포함 환산)" },
         { id: "max", name: "Max 약 147,400원", price: 147400, ios: 199000 },
         { id: "ultra", name: "Ultra 약 294,800원", price: 294800, ios: 449000 }
       ]
@@ -71,7 +71,7 @@ window.SUBLAB = {
     gemini: {
       name: "Gemini (Google AI)", cat: "ai",
       plans: [
-        { id: "aiplus400", name: "Google AI Plus 400GB 7,500원", price: 7500 },
+        { id: "aiplus400", name: "Google AI Plus 400GB 7,500원", price: 7500, annual: 75000 },
         { id: "aiplus2t", name: "Google AI Plus 2TB 11,900원", price: 11900, annual: 119000 },
         { id: "aipro", name: "Google AI Pro 5TB 29,000원", price: 29000, annual: 290000 },
         { id: "ultra5", name: "Google AI Ultra 5x 119,000원", price: 119000 },
@@ -81,8 +81,8 @@ window.SUBLAB = {
     perplexity: {
       name: "Perplexity", cat: "ai",
       plans: [
-        { id: "pro", name: "Pro 약 26,860원", price: 26860, ios: 29000 },
-        { id: "max", name: "Max 약 268,590원", price: 268590, ios: 349000 }
+        { id: "pro", name: "Pro 약 29,550원", price: 29550, ios: 29000, annual: 295460, note: "앱스토어 29,000/33,000원 중복 등재·웹 연 $200" },
+        { id: "max", name: "Max 약 295,460원", price: 295460, ios: 349000 }
       ]
     },
     icloud: {
@@ -133,22 +133,27 @@ window.SUBLAB = {
           { label: "유튜브 프리미엄 (라이트에서 변경 +4,450원)", cost: 4450, items: [["youtube", "premium"]] },
           { label: "티빙 베이직 (포함)", cost: 0, items: [["tving", "basic"]] },
           { label: "넷플릭스 광고형 스탠다드 (포함)", cost: 0, items: [["netflix", "ad"]] },
-          { label: "디즈니+ 스탠다드 (포함)", cost: 0, items: [["disney", "std"]] }
+          { label: "넷플릭스 프리미엄 (광고형에서 변경 +10,000원)", cost: 10000, items: [["netflix", "prem"]] },
+          { label: "디즈니+ 스탠다드 (포함)", cost: 0, items: [["disney", "std"]] },
+          { label: "디즈니+ 프리미엄 (스탠다드에서 변경 +4,000원)", cost: 4000, items: [["disney", "prem"]] }
         ] },
         { id: "choice110", name: "초이스 110 (월 110,000원)", options: [
           { label: "유튜브 프리미엄 라이트 (포함)", cost: 0, items: [["youtube", "lite"]] },
           { label: "유튜브 프리미엄 (라이트에서 변경 +4,450원)", cost: 4450, items: [["youtube", "premium"]] },
           { label: "티빙 스탠다드 (포함)", cost: 0, items: [["tving", "std"]] },
           { label: "넷플릭스 광고형 스탠다드 (포함)", cost: 0, items: [["netflix", "ad"]] },
-          { label: "디즈니+ 스탠다드 (포함)", cost: 0, items: [["disney", "std"]] }
+          { label: "넷플릭스 프리미엄 (광고형에서 변경 +10,000원)", cost: 10000, items: [["netflix", "prem"]] },
+          { label: "디즈니+ 스탠다드 (포함)", cost: 0, items: [["disney", "std"]] },
+          { label: "디즈니+ 프리미엄 (스탠다드에서 변경 +4,000원)", cost: 4000, items: [["disney", "prem"]] }
         ] },
         { id: "choice130", name: "초이스 130 (월 130,000원)", options: [
           { label: "유튜브 프리미엄 라이트 (포함)", cost: 0, items: [["youtube", "lite"]] },
           { label: "유튜브 프리미엄 (라이트에서 변경 +4,450원)", cost: 4450, items: [["youtube", "premium"]] },
           { label: "티빙 스탠다드 (포함)", cost: 0, items: [["tving", "std"]] },
           { label: "넷플릭스 스탠다드 (포함)", cost: 0, items: [["netflix", "std"]] },
-          { label: "넷플릭스 프리미엄 (스탠다드에서 변경 +10,000원)", cost: 10000, items: [["netflix", "prem"]] },
-          { label: "디즈니+ 스탠다드 (포함)", cost: 0, items: [["disney", "std"]] }
+          { label: "넷플릭스 프리미엄 (스탠다드에서 변경 +3,500원)", cost: 3500, items: [["netflix", "prem"]] },
+          { label: "디즈니+ 스탠다드 (포함)", cost: 0, items: [["disney", "std"]] },
+          { label: "디즈니+ 프리미엄 (스탠다드에서 변경 +4,000원)", cost: 4000, items: [["disney", "prem"]] }
         ] }
       ]
     },
@@ -159,7 +164,8 @@ window.SUBLAB = {
           { label: "넷플릭스 프리미엄 (스탠다드에서 변경 +3,500원)", cost: 3500, items: [["netflix", "prem"]] },
           { label: "디즈니+ 스탠다드 (포함)", cost: 0, items: [["disney", "std"]] },
           { label: "티빙 베이직 (포함)", cost: 0, items: [["tving", "basic"]] },
-          { label: "유튜브 프리미엄 라이트 (포함)", cost: 0, items: [["youtube", "lite"]] }
+          { label: "유튜브 프리미엄 라이트 (포함)", cost: 0, items: [["youtube", "lite"]] },
+          { label: "유튜브 프리미엄 (10,900원 혜택, 본인 부담 4,000원)", cost: 4000, items: [["youtube", "premium"]] }
         ] }
       ]
     }

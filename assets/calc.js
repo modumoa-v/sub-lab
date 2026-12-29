@@ -31,11 +31,6 @@
     var baseLabel = state.ios && p && typeof p.ios === "number" ? "정가 (iOS 앱 결제)" : "정가 (웹 결제)";
     var full = payPrice(key, planId);
     var best = { cost: full, label: baseLabel, route: "regular" };
-    var card = cardOf(state.card);
-    if (cardOn && card.rate > 0 && isCardEligible(key)) {
-      var disc = full * card.rate;
-      best = { cost: full - disc, label: baseLabel + " + 카드 " + Math.round(card.rate * 100) + "% → " + won(full - disc), route: "regular-card", full: full, disc: disc };
-    }
     // 연간 결제 (월 환산) — 선불이라 카드 할인 대상 아님
     if (state.annual && p && typeof p.annual === "number") {
       var m = p.annual / 12;
@@ -49,6 +44,65 @@
       if (s.cost < best.cost - 0.001) best = { cost: s.cost, label: s.label, route: "telecom" };
     }
     return best;
+  }
+
+  /* 합계를 n개 항목에 정수로 배분(합이 정확히 total이 되게) */
+  function distribute(total, n) {
+    var t = Math.round(total);
+    var base = Math.floor(t / n), rem = t - base * n, out = [];
+    for (var i = 0; i < n; i++) out.push(base + (i < rem ? 1 : 0));
+    return out;
+  }
+
+  /* 번들·요금제로 덮이지 않은 나머지 항목의 최적 비용.
+     카드 할인은 여러 항목에 걸쳐 월 한도(cap)를 공유하므로,
+     카드를 쓸 항목 조합을 모두 따져 한도까지 반영해 가장 싼 조합을 고른다. */
+  function optimizeRest(rest) {
+    var card = cardOf(state.card);
+    var useCard = cardOn && card.rate > 0;
+    var base = [], elig = [], eligAt = {};
+    rest.forEach(function (s, i) {
+      base.push(singleBest(s.key, s.planId, state.carrier));
+      if (useCard && isCardEligible(s.key)) {
+        var full = payPrice(s.key, s.planId);
+        var disc = full * card.rate;
+        if (disc > 0.001) { eligAt[i] = elig.length; elig.push({ i: i, full: full, disc: disc }); }
+      }
+    });
+    var m = elig.length, best = null;
+    for (var mask = 0; mask < (1 << m); mask++) {
+      var uncapped = 0, cost = 0;
+      for (var e = 0; e < m; e++) if (mask & (1 << e)) uncapped += elig[e].disc;
+      var cdisc = Math.min(card.cap, uncapped);
+      for (var i = 0; i < rest.length; i++) {
+        var ei = eligAt[i];
+        cost += (ei !== undefined && (mask & (1 << ei))) ? elig[ei].full : base[i].cost;
+      }
+      cost -= cdisc;
+      if (!best || cost < best.cost - 0.001) best = { cost: cost, mask: mask, uncapped: uncapped, cardDisc: cdisc };
+    }
+    var assign = [];
+    var sel = [];
+    for (var e2 = 0; e2 < m; e2++) if (best.mask & (1 << e2)) sel.push(elig[e2]);
+    var alloc = {}, remaining = best.cardDisc;
+    sel.slice().sort(function (a, b) { return b.disc - a.disc; }).forEach(function (x) {
+      var take = Math.min(x.disc, remaining);
+      alloc[x.i] = take; remaining -= take;
+    });
+    for (var j = 0; j < rest.length; j++) {
+      var s = rest[j], ei2 = eligAt[j];
+      if (ei2 !== undefined && (best.mask & (1 << ei2))) {
+        var d = alloc[j] || 0, full2 = elig[ei2].full;
+        var p = planOf(s.key, s.planId);
+        var fullLabel = state.ios && p && typeof p.ios === "number" ? "정가 (iOS 앱 결제)" : "정가 (웹 결제)";
+        assign.push({ key: s.key, planId: s.planId, planName: planName(s.key, s.planId), cost: full2 - d, route: "regular-card",
+          label: fullLabel + " + 카드 " + Math.round(card.rate * 100) + "% → " + won(full2 - d) + (d < elig[ei2].disc - 0.001 ? " (월 한도 배분 " + won(d) + ")" : "") });
+      } else {
+        var b = base[j];
+        assign.push({ key: s.key, planId: s.planId, planName: planName(s.key, s.planId), cost: b.cost, route: b.route, label: b.label });
+      }
+    }
+    return { cost: best.cost, assign: assign, cardDisc: best.cardDisc, uncapped: best.uncapped };
   }
 
   /* ---------- 최적 조합 탐색 ---------- */
@@ -96,7 +150,7 @@
       var n = bCompatible.length;
       var subsets = 1 << n;
       for (var mask = 0; mask < subsets; mask++) {
-        var used = {}; var cost = baseCost; var assign = []; var ok = true; var contracts = 0;
+        var used = {}; var cost = baseCost; var assign = []; var groups = []; var ok = true; var contracts = 0;
         for (var bi = 0; bi < n && ok; bi++) {
           if (!(mask & (1 << bi))) continue;
           var b = bCompatible[bi];
@@ -106,33 +160,39 @@
           }
           if (!ok) break;
           cost += b.cost; if (b.contract) contracts++;
+          var grp = [];
           b.items.forEach(function (p) {
             var sel = rest.filter(function (s) { return s.key === p[0]; })[0];
-            assign.push({ key: p[0], planId: p[1], planName: sel ? planName(p[0], p[1]) : p[1], cost: null, route: "bundle", label: b.label, bundleCost: b.cost, bundleItems: b.items });
+            var entry = { key: p[0], planId: p[1], planName: sel ? planName(p[0], p[1]) : p[1], cost: 0, route: "bundle", label: b.label };
+            assign.push(entry); grp.push(entry);
           });
+          groups.push({ total: b.cost, entries: grp });
         }
         if (!ok) continue;
-        for (var ri = 0; ri < rest.length; ri++) {
-          var s = rest[ri];
-          if (used[s.key]) continue;
-          var sb = singleBest(s.key, s.planId, state.carrier);
-          cost += sb.cost;
-          assign.push({ key: s.key, planId: s.planId, planName: planName(s.key, s.planId), cost: sb.cost, route: sb.route, label: sb.label, full: sb.full, disc: sb.disc });
-        }
+        var rem = rest.filter(function (s) { return !used[s.key]; });
+        var remBest = optimizeRest(rem);
+        cost += remBest.cost;
+        remBest.assign.forEach(function (a) { assign.push(a); });
         if (po) {
+          var pgrp = [];
           po.opt.items.forEach(function (p) {
-            assign.push({ key: p[0], planId: p[1], planName: planName(p[0], p[1]), cost: null, route: "plan", label: po.planName + " · " + po.opt.label, planCost: po.opt.cost, planItems: po.opt.items });
+            var entry = { key: p[0], planId: p[1], planName: planName(p[0], p[1]), cost: 0, route: "plan", label: po.planName + " · " + po.opt.label };
+            assign.push(entry); pgrp.push(entry);
           });
+          groups.push({ total: po.opt.cost, entries: pgrp });
         }
         var score = cost + contracts * 0.01; // 동점이면 약정 없는 쪽
-        if (!best || score < best.score) best = { score: score, cost: cost, assign: assign, contracts: contracts, planUsed: !!po };
+        if (!best || score < best.score) best = { score: score, cost: cost, assign: assign, groups: groups, contracts: contracts, planUsed: !!po, cardDisc: remBest.cardDisc, uncapped: remBest.uncapped };
       }
     });
-    // 번들 내부 비용 분배 (표시용)
-    best.assign.forEach(function (a) {
-      if (a.route === "bundle") a.cost = a.bundleCost / a.bundleItems.length;
-      if (a.route === "plan") a.cost = a.planCost / a.planItems.length;
+    // 번들·요금제 내부 비용을 정수로 분배해 항목별 합계가 총액과 정확히 맞게
+    best.groups.forEach(function (g) {
+      var parts = distribute(g.total, g.entries.length);
+      g.entries.forEach(function (e, i) { e.cost = parts[i]; });
     });
+    var sum = 0;
+    best.assign.forEach(function (a) { a.cost = Math.round(a.cost); sum += a.cost; });
+    best.total = sum;
     return best;
   }
 
@@ -275,19 +335,15 @@
     // 카드 없이 최적
     cardOn = false;
     var bestA = optimize(sel);
-    // 카드 할인 포함 최적 (한도 적용 후 보정)
+    // 카드 할인 포함 최적 (항목 조합별로 월 한도까지 반영해 탐색)
     var best = bestA, cardDisc = 0, uncapped = 0;
     if (card.rate > 0) {
       cardOn = true;
       var bestB = optimize(sel);
       cardOn = false;
-      bestB.assign.forEach(function (a) { if (a.route === "regular-card") uncapped += (a.disc || 0); });
-      cardDisc = Math.min(card.cap, uncapped);
-      bestB.corrected = bestB.cost + (uncapped - cardDisc);
-      bestB.cardDisc = cardDisc; bestB.uncapped = uncapped;
-      if (bestB.corrected < bestA.cost - 0.001) { best = bestB; } else { cardDisc = 0; uncapped = 0; }
+      if (bestB.total < bestA.total) { best = bestB; cardDisc = bestB.cardDisc || 0; uncapped = bestB.uncapped || 0; }
     }
-    var total = best.cost + (uncapped - cardDisc); // 카드 한도 보정 반영 최종 월액
+    var total = best.total; // 항목별 표시 금액의 합과 동일
     var save = base - total;
 
     var order = Object.keys(D.items);
