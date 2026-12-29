@@ -10,6 +10,9 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   var state = { sel: {}, carrier: "none", plan: "", card: "none", annual: false, ios: false };
+  var cardOn = false; // 카드 할인을 단품 최저경로 비교에 넣을지 여부
+  function cardOf(id) { for (var i = 0; i < D.cards.length; i++) if (D.cards[i].id === id) return D.cards[i]; return D.cards[0]; }
+  function isCardEligible(key) { return D.cardEligible.indexOf(key) >= 0; }
 
   function planOf(key, planId) {
     var it = D.items[key]; if (!it) return null;
@@ -25,8 +28,15 @@
   /* ---------- 단품 경로 계산 ---------- */
   function singleBest(key, planId, carrier) {
     var p = planOf(key, planId);
-    var best = { cost: payPrice(key, planId), label: state.ios && p && typeof p.ios === "number" ? "정가 (iOS 앱 결제)" : "정가 (웹 결제)", route: "regular" };
-    // 연간 결제 (월 환산)
+    var baseLabel = state.ios && p && typeof p.ios === "number" ? "정가 (iOS 앱 결제)" : "정가 (웹 결제)";
+    var full = payPrice(key, planId);
+    var best = { cost: full, label: baseLabel, route: "regular" };
+    var card = cardOf(state.card);
+    if (cardOn && card.rate > 0 && isCardEligible(key)) {
+      var disc = full * card.rate;
+      best = { cost: full - disc, label: baseLabel + " + 카드 " + Math.round(card.rate * 100) + "% → " + won(full - disc), route: "regular-card", full: full, disc: disc };
+    }
+    // 연간 결제 (월 환산) — 선불이라 카드 할인 대상 아님
     if (state.annual && p && typeof p.annual === "number") {
       var m = p.annual / 12;
       if (m < best.cost - 0.001) best = { cost: m, label: "연간 결제 (월 환산 " + won(m) + ", 연 " + won(p.annual) + ")", route: "annual" };
@@ -107,7 +117,7 @@
           if (used[s.key]) continue;
           var sb = singleBest(s.key, s.planId, state.carrier);
           cost += sb.cost;
-          assign.push({ key: s.key, planId: s.planId, planName: planName(s.key, s.planId), cost: sb.cost, route: sb.route, label: sb.label });
+          assign.push({ key: s.key, planId: s.planId, planName: planName(s.key, s.planId), cost: sb.cost, route: sb.route, label: sb.label, full: sb.full, disc: sb.disc });
         }
         if (po) {
           po.opt.items.forEach(function (p) {
@@ -258,22 +268,31 @@
       out.innerHTML = '<div class="note">쓰고 있는 구독을 하나 이상 골라 주세요. 고르는 즉시 최적 조합이 아래에 계산됩니다. 입력값은 브라우저 밖으로 나가지 않습니다.</div>';
       return;
     }
-    var base = 0, rows = "";
+    var base = 0;
     sel.forEach(function (s) { base += payPrice(s.key, s.planId); });
-    var best = optimize(sel);
-    var card = D.cards.filter(function (c) { return c.id === state.card; })[0] || D.cards[0];
-    var eligibleSum = 0;
-    best.assign.forEach(function (a) {
-      if (a.route === "regular" && D.cardEligible.indexOf(a.key) >= 0) eligibleSum += payPrice(a.key, a.planId);
-    });
-    var cardDisc = card.rate > 0 ? Math.min(card.cap, eligibleSum * card.rate) : 0;
-    var totalNoCard = best.cost;
-    var total = totalNoCard - cardDisc;
+    var card = cardOf(state.card);
+
+    // 카드 없이 최적
+    cardOn = false;
+    var bestA = optimize(sel);
+    // 카드 할인 포함 최적 (한도 적용 후 보정)
+    var best = bestA, cardDisc = 0, uncapped = 0;
+    if (card.rate > 0) {
+      cardOn = true;
+      var bestB = optimize(sel);
+      cardOn = false;
+      bestB.assign.forEach(function (a) { if (a.route === "regular-card") uncapped += (a.disc || 0); });
+      cardDisc = Math.min(card.cap, uncapped);
+      bestB.corrected = bestB.cost + (uncapped - cardDisc);
+      bestB.cardDisc = cardDisc; bestB.uncapped = uncapped;
+      if (bestB.corrected < bestA.cost - 0.001) { best = bestB; } else { cardDisc = 0; uncapped = 0; }
+    }
+    var total = best.cost + (uncapped - cardDisc); // 카드 한도 보정 반영 최종 월액
     var save = base - total;
 
-    // 행 정리 (입력 순서대로)
     var order = Object.keys(D.items);
     best.assign.sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); });
+    var rows = "";
     best.assign.forEach(function (a) {
       rows += '<li><div><div class="nm">' + itemName(a.key) + ' <span class="small">· ' + a.planName + '</span></div>' +
         '<div class="how">' + a.label + '</div></div><div class="num" style="font-weight:700;white-space:nowrap">' + won(a.cost) + '/월</div></li>';
@@ -282,7 +301,8 @@
     var warns = [];
     if (best.contracts > 0) warns.push("유독 더블 스트리밍은 12개월 약정입니다. 중도 해지 시 받은 할인(월 3,000원 × 이용 개월)을 반환해야 합니다.");
     if (best.planUsed) warns.push("요금제 포함형은 해당 통신사·요금제를 계속 유지하는 조건입니다. 통신비는 이미 내고 있는 금액이라 구독료 절약분만 계산했습니다.");
-    if (cardDisc > 0) warns.push("카드 할인은 전월 실적·월 한도·카드사 공식 홈페이지/앱 정기결제(자동이체) 조건을 충족할 때만 적용됩니다. 앱스토어 인앱결제·통신사 합산 청구는 대부분 제외됩니다.");
+    if (cardDisc > 0) warns.push("카드 할인은 전월 실적·월 한도·카드사 공식 홈페이지/앱 정기결제(자동이체) 조건을 충족할 때만 적용됩니다. 앱스토어 인앱결제·통신사 합산 청구는 대부분 제외됩니다." + (uncapped > cardDisc + 0.001 ? " 월 한도(" + won(card.cap) + ")에 걸려 할인 일부가 잘렸습니다." : ""));
+    if (card.rate > 0 && cardDisc === 0) warns.push("고른 카드는 통신 결합·요금제 포함·연간 결제 중인 서비스에는 적용되지 않아 이번 조합의 카드 할인은 0원입니다. 카드 할인은 정가(월 결제)로 직접 내는 유튜브·넷플릭스·티빙에만 반영했습니다.");
     if (state.ios) warns.push("iOS 앱 인앱결제 가격으로 계산했습니다. 웹으로 결제하면 유튜브 프리미엄 -4,600원, 라이트 -2,400원, Claude Pro -3,500원 등의 차이가 납니다.");
     if (state.annual) warns.push("연간 결제는 1년 치 선불입니다. 중도 해지 시 1개월 정상가 기준으로 정산되는 상품(티빙·웨이브 등)이 있습니다.");
     warns.push("표시 금액은 2026-12-30 확인 공개 요금 기준 추정치입니다. 실제 청구액·조건은 각 서비스·통신사·카드사 공식 안내를 확인하세요.");
@@ -290,12 +310,12 @@
     var html = '';
     html += '<div class="kpis">';
     html += '<div class="kpi"><div class="k">지금 이대로 (정가, ' + (state.ios ? "iOS 앱 결제" : "웹 결제") + ')</div><div class="v">' + won(base) + '</div><div class="small">월 · 연 ' + won(base * 12) + '</div></div>';
-    html += '<div class="kpi"><div class="k">최적 조합' + (cardDisc > 0 ? ' (카드 할인 포함)' : '') + '</div><div class="v">' + won(totalNoCard - cardDisc) + '</div><div class="small">월 · 연 ' + won(totalNoCard * 12 - cardDisc * 12) + '</div></div>';
+    html += '<div class="kpi"><div class="k">최적 조합' + (cardDisc > 0 ? ' (카드 할인 포함)' : '') + '</div><div class="v">' + won(total) + '</div><div class="small">월 · 연 ' + won(total * 12) + '</div></div>';
     html += '<div class="kpi"><div class="k">절약</div><div class="v good">' + won(save) + '</div><div class="small">월 · 연 ' + won(save * 12) + (base > 0 ? ' (' + Math.round(save / base * 100) + '%)' : '') + '</div></div>';
     html += '</div>';
 
     html += '<div class="card" style="margin-top:12px"><h3 style="margin-top:0">추천 조합</h3><ul class="res-list">' + rows + '</ul>';
-    if (cardDisc > 0) html += '<div class="small" style="margin-top:8px">카드 할인: ' + card.name + ' → <b>-' + won(cardDisc) + '/월</b> (대상 합계 ' + won(eligibleSum) + ' × ' + Math.round(card.rate * 100) + '%, 한도 ' + won(card.cap) + ')</div>';
+    if (cardDisc > 0) html += '<div class="small" style="margin-top:8px">카드 할인: ' + card.name + ' → <b>-' + won(cardDisc) + '/월</b>' + (uncapped > cardDisc + 0.001 ? ' (한도 적용 전 -' + won(uncapped) + ')' : ' (대상 합계 ' + won(uncapped / card.rate) + ' × ' + Math.round(card.rate * 100) + '%·한도 ' + won(card.cap) + ')') + '</div>';
     html += '</div>';
     html += '<ul class="warns" style="margin-top:10px">' + warns.map(function (w) { return '<li>' + w + '</li>'; }).join("") + '</ul>';
     out.innerHTML = html;
