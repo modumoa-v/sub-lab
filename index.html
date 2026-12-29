@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>내 구독료 진단 &amp; 최적 조합 계산기 | 구독료 절약 랩</title>
+<meta name="description" content="유튜브 프리미엄·넷플릭스·티빙·AI·클라우드 구독료를 2026년 12월 공식 요금으로 비교하고 통신사 결합·번들·카드 할인을 겹친 최적 조합을 계산합니다.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로</a>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="dot"></span>구독료 절약 랩 <span class="devpill">DEV · noindex</span></a>
+    <nav class="main" aria-label="주요 메뉴"><a href="index.html" aria-current="page">계산기</a><a href="compare.html">요금표</a><a href="telecom.html">통신 결합</a><a href="cards.html">카드 할인</a><a href="inapp-vs-web.html">인앱 vs 웹</a><a href="about.html">소개</a></nav>
+  </div>
+</header>
+<main id="main"><div class="wrap">
+
+
+<h1>내 구독료, 30초 만에 최저 조합으로</h1>
+<p class="lead">유튜브 프리미엄·넷플릭스·티빙·AI·클라우드까지 — 2026년 12월 30일 확인한 공식 요금으로, 쓰는 것만 고르면 <b>통신사 결합·번들·연간 결제·카드 할인</b>을 겹친 최적 조합을 계산합니다.</p>
+
+<div class="card calc">
+  <h2 style="margin-top:0">1. 쓰고 있는 구독</h2>
+  <div id="svc-groups"></div>
+  <h2 style="margin-top:18px">2. 통신사 · 요금제 · 카드</h2>
+  <div class="opt-row">
+    <label class="field">통신사<select id="carrier"></select></label>
+    <label class="field">쓰는 요금제 (포함형)<select id="plan"></select></label>
+    <label class="field">보유 카드 (정기결제 할인)<select id="card"></select></label>
+  </div>
+  <div class="opt-row" style="margin-top:12px">
+    <label><input type="checkbox" id="opt-annual"> 1년 이상 쓸 서비스는 연간 결제 반영</label>
+    <label><input type="checkbox" id="opt-ios"> 아이폰 앱 인앱 결제 중</label>
+  </div>
+  <div id="result" class="results"></div>
+  <div class="sharebox" id="sharebox">
+    <input id="share-url" readonly aria-label="결과 공유 주소">
+    <button type="button" class="btn small primary" id="copy-url">링크 복사</button>
+    <button type="button" class="btn small" id="reset-calc">초기화</button>
+  </div>
+  <p class="small">입력값·계산은 브라우저에서만 처리하며 서버로 전송·저장하지 않습니다. 공유 링크에는 고른 서비스·요금제·통신사·카드만 담깁니다.</p>
+</div>
+
+<h2>이 계산기가 다른 점</h2>
+<div class="grid cols3">
+  <div class="card"><h3 style="margin-top:0">① "내 조건"으로 계산</h3><p class="small">오티룸·카드고릴라 같은 표·카드 단위 정보가 아니라, 내가 쓰는 조합을 그대로 넣고 <b>월·연간 절약액</b>을 냅니다.</p></div>
+  <div class="card"><h3 style="margin-top:0">② 통신비까지 합쳐 판단</h3><p class="small">SKT 베스트 109·KT 초이스 130·U+ 플러스플랜 130처럼 <b>월 9~13만 원 요금제를 전제</b>로 주는 OTT는 이미 그 요금제를 쓰는 경우에만 이득으로 계산합니다.</p></div>
+  <div class="card"><h3 style="margin-top:0">③ 결제 경로 함정 반영</h3><p class="small">아이폰 인앱결제(유튜브 19,500원·티빙 프리미엄 19,500원·Claude Pro 33,000원)를 별도로 계산하고, 웹 결제로 바꿀 때의 차액을 알려 줍니다.</p></div>
+</div>
+
+<h2>2026년 12월, 지금 확인된 절약 포인트 5가지</h2>
+<ol>
+  <li><b>유튜브 프리미엄 라이트 8,500원 vs 프리미엄 14,900원</b> — 음악·Shorts만 포기하면 월 6,400원(연 76,800원). 라이트는 SKT T우주에서 7,900원.</li>
+  <li><b>티빙·웨이브를 둘 다 본다면 더블 이용권 또는 T우주패스</b> — 더블 스탠다드 15,000원(개별 24,400원), T우주패스 티빙&amp;웨이브 스탠다드 13,900원(통신사 무관).</li>
+  <li><b>디즈니+·티빙 번들 18,000원</b> — 스탠다드 두 개를 따로 내면 25,000원. 세 개(웨이브 포함)는 21,500원.</li>
+  <li><b>유독·KT 구독·T우주는 통신사를 안 가리는 상품이 있다</b> — LG U+ 유독Pick(유튜브 프리미엄 13,900원), T우주(티빙 이용권 4,500원~)는 알뜰폰도 가입 가능(조건 확인).</li>
+  <li><b>아이폰 앱 결제를 웹으로 옮기는 것만으로</b> 유튜브 프리미엄 -4,600원/월, 티빙 스탠다드 -2,000원/월, Claude Pro -3,500원/월.</li>
+</ol>
+
+<h2>서비스별 상세 가이드</h2>
+<div class="grid cols3">
+  <a class="card" href="youtube.html" style="color:inherit;text-decoration:none"><b>유튜브 프리미엄</b><p class="small" style="margin:4px 0 0">라이트·프리미엄 차이, iOS 인앱 19,500원, T우주·유독·KT·카드 할인.</p></a>
+  <a class="card" href="netflix.html" style="color:inherit;text-decoration:none"><b>넷플릭스</b><p class="small" style="margin:4px 0 0">광고형 7,000원~, 추가 회원, 유독·KT 구독·네이버 멤버십 경로.</p></a>
+  <a class="card" href="disney.html" style="color:inherit;text-decoration:none"><b>디즈니+</b><p class="small" style="margin:4px 0 0">광고형 신설 후 3종 요금제, 티빙·웨이브 번들 최대 40%.</p></a>
+  <a class="card" href="tving.html" style="color:inherit;text-decoration:none"><b>티빙 · 웨이브</b><p class="small" style="margin:4px 0 0">더블 이용권·T우주패스, 2027년 2월 사양 변경 주의.</p></a>
+  <a class="card" href="ai.html" style="color:inherit;text-decoration:none"><b>AI 구독</b><p class="small" style="margin:4px 0 0">ChatGPT 29,000원·Google AI Pro 29,000원·Claude Pro 웹 $20 vs 앱 33,000원.</p></a>
+  <a class="card" href="cloud.html" style="color:inherit;text-decoration:none"><b>클라우드</b><p class="small" style="margin:4px 0 0">iCloud+ 50GB 1,100원~, Google One 100GB 2,400원~, 2TB 비교.</p></a>
+</div>
+
+<div class="cross">내 카드로 유튜브 프리미엄·넷플릭스 할인 받을 수 있는 조합 30초 확인 <a href="https://modumoai.com/cards/?utm_source=sub&amp;utm_medium=banner">모두모아 카드 혜택 보기 →</a></div>
+
+<h2>자주 묻는 질문</h2>
+<dl class="faq">
+  <dt>계산 결과가 실제 청구액과 다를 수 있나요?</dt>
+  <dd>네. 통신사 프로모션(예: SKT 베스트 109의 1,000원 OTT는 2026-12-31까지 0원 행사가 있었음), 카드 전월 실적·한도, 연간 결제 중도 해지 정산에 따라 달라집니다. 각 표의 기준일과 출처를 확인하세요.</dd>
+  <dt>왜 계정 공유(공동구독)는 계산에 없나요?</dt>
+  <dd>넷플릭스는 가구 외 공유를 제한하고, 유튜브는 한국에서 가족 요금제를 제공하지 않습니다. 약관 위반·이용 중단 위험이 있어 정가·공식 할인 경로만 계산합니다.</dd>
+  <dt>"최저가"를 보장하나요?</dt>
+  <dd>아니요. 2026-12-30 확인된 공개 요금을 바탕으로 한 참고용 추정입니다. 요금·프로모션은 예고 없이 바뀝니다.</dd>
+</dl>
+<p class="small">데이터 기준일: 2026-12-30 KST · 가격 출처: 각 서비스 공식 요금 페이지, 통신사 공식 상품 페이지, 카드사 공식 안내(상세 링크는 <a href="compare.html">요금표</a>·<a href="telecom.html">통신 결합</a>·<a href="cards.html">카드</a> 페이지).</p>
+
+</div></main>
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <b style="color:var(--text)">구독료 절약 랩</b>
+        <p>OTT·AI·클라우드 구독료를 2026년 12월 공식 요금 기준으로 비교하고, 통신사 결합·번들·카드 할인을 겹친 최적 조합을 계산합니다.<br>
+        가격 확인일 2026-12-30 · 부가세 포함 · 웹 결제 기준(별도 표기 제외). dev 미리보기이며 검색 색인에 넣지 않습니다.</p>
+        <p class="small">참고용 정보이며 실제 청구액·조건은 각 서비스·통신사·카드사 공식 안내를 확인하세요. 계정 공유·우회 결제는 다루지 않습니다.</p>
+      </div>
+      <div>
+        <b style="color:var(--text)">가이드</b><br>
+        <a href="youtube.html">유튜브 프리미엄</a><br><a href="netflix.html">넷플릭스</a><br><a href="disney.html">디즈니+</a><br><a href="tving.html">티빙·웨이브</a><br><a href="ai.html">AI 구독</a><br><a href="cloud.html">클라우드</a><br>
+        <a href="about.html">소개·개인정보</a>
+      </div>
+      <div>
+        <b style="color:var(--text)">모두모아</b><br>
+        <a href="https://modumoai.com/?utm_source=sub&amp;utm_medium=footer">modumoai.com — 무료 이벤트·퀴즈</a><br>
+        <a href="https://modumoai.com/cards/?utm_source=sub&amp;utm_medium=footer">modumoai.com/cards — 카드 혜택</a><br>
+        <a href="https://modumoai.com/calc/?utm_source=sub&amp;utm_medium=footer">modumoai.com/calc — 생활 계산기</a>
+      </div>
+    </div>
+    <p class="small" style="margin-top:16px">© 2026 모두모아 (modumoai.com) · sub.modumoai.com 준비 중 · 문의 help@modumoai.com</p>
+  </div>
+</footer>
+<script src="assets/data.js"></script>
+<script src="assets/calc.js"></script>
+</body>
+</html>
