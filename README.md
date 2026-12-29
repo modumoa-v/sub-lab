@@ -28,12 +28,16 @@
 - 모든 가격은 `assets/data.js`에 있으며, 2026-12-30 KST 기준 공개 공식 요금(부가세 포함, 웹 결제)입니다.
 - 출처 URL과 기준일은 각 페이지 표에 적혀 있습니다. 가격이 바뀌면 `assets/data.js`와 해당 페이지 표·확인일을 함께 갱신하세요.
 
-## 로컬 확인
+## 로컬 확인 · 테스트
 
 ```sh
 python3 -m http.server 8080
 # http://localhost:8080/
+
+python3 tests/test_calc.py   # 계산기 로직 회귀 테스트 (QuickJS mock DOM, pip install quickjs)
 ```
+
+- 테스트 7개: 정가→최적 계산, 티빙&웨이브 T우주패스, SKT 베스트109 포함형, 디즈니+ 트리오 번들, 카드 50% 할인(한도 보정), 공유 URL 왕복.
 
 ## 배포
 
